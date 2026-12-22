@@ -20,8 +20,8 @@ export const FoamCard: React.FC<FoamCardProps> = ({ title, settings, area, onCha
   const bdFt = area * settings.thickness * (1 + settings.wastePercentage / 100);
 
   return (
-    <section className="card">
-      <div className="card-head">
+    <section className="foam-card">
+      <div className="foam-card-head">
         <h2 className="card-title">{title}</h2>
         <span className="pill">{fmt(area)} sq ft</span>
       </div>
@@ -58,7 +58,7 @@ export const FoamCard: React.FC<FoamCardProps> = ({ title, settings, area, onCha
         />
       </div>
 
-      <p className="card-foot">
+      <p className="foam-card-foot">
         <span>{settings.type}</span>
         <b>{fmt(bdFt)} bd ft</b>
       </p>

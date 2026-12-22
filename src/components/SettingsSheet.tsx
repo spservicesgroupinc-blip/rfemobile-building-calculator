@@ -120,7 +120,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
       </div>
 
       <div className="sheet-foot">
-        <button type="button" className="btn ghost" onClick={onRestoreDefaults}>
+        <button type="button" className="btn destructive" onClick={onRestoreDefaults}>
           <ResetIcon />
           Restore defaults
         </button>

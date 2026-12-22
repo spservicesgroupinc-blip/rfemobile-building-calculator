@@ -1,0 +1,137 @@
+{
+  "executed": true,
+  "browser": {
+    "executable": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+    "product": "Chrome/159.0.8154.108"
+  },
+  "preview_url": "http://localhost:5173",
+  "viewports": [
+    "390x844",
+    "375x667"
+  ],
+  "modes": [
+    "light",
+    "dark",
+    "reduced-motion",
+    "3g"
+  ],
+  "routes": [
+    "/"
+  ],
+  "screenshots": [
+    "design-audit/screenshots/01-root-390x844-3g-loading.png",
+    "design-audit/screenshots/01-root-375x667-3g-loading.png"
+  ],
+  "checks": {
+    "touch_targets_below_44": 0,
+    "horizontal_overflow": 0,
+    "clipped_text": 0,
+    "contrast_failures": 0,
+    "reduced_motion_violations": 0
+  },
+  "results": [
+    {
+      "route": "/",
+      "url": "http://localhost:5173/",
+      "viewport": "390x844",
+      "mode": "light",
+      "screenshots": [],
+      "loadingScreenshot": null,
+      "error": "Navigation failed: net::ERR_CONNECTION_REFUSED",
+      "normal": null,
+      "scaled": null
+    },
+    {
+      "route": "/",
+      "url": "http://localhost:5173/",
+      "viewport": "390x844",
+      "mode": "dark",
+      "screenshots": [],
+      "loadingScreenshot": null,
+      "error": "Navigation failed: net::ERR_CONNECTION_REFUSED",
+      "normal": null,
+      "scaled": null
+    },
+    {
+      "route": "/",
+      "url": "http://localhost:5173/",
+      "viewport": "390x844",
+      "mode": "reduced",
+      "screenshots": [],
+      "loadingScreenshot": null,
+      "error": "Navigation failed: net::ERR_CONNECTION_REFUSED",
+      "normal": null,
+      "scaled": null
+    },
+    {
+      "route": "/",
+      "url": "http://localhost:5173/",
+      "viewport": "390x844",
+      "mode": "3g",
+      "screenshots": [
+        "design-audit/screenshots/01-root-390x844-3g-loading.png"
+      ],
+      "loadingScreenshot": "design-audit/screenshots/01-root-390x844-3g-loading.png",
+      "error": "Navigation failed: net::ERR_CONNECTION_REFUSED",
+      "normal": null,
+      "scaled": null
+    },
+    {
+      "route": "/",
+      "url": "http://localhost:5173/",
+      "viewport": "375x667",
+      "mode": "light",
+      "screenshots": [],
+      "loadingScreenshot": null,
+      "error": "Navigation failed: net::ERR_CONNECTION_REFUSED",
+      "normal": null,
+      "scaled": null
+    },
+    {
+      "route": "/",
+      "url": "http://localhost:5173/",
+      "viewport": "375x667",
+      "mode": "dark",
+      "screenshots": [],
+      "loadingScreenshot": null,
+      "error": "Navigation failed: net::ERR_CONNECTION_REFUSED",
+      "normal": null,
+      "scaled": null
+    },
+    {
+      "route": "/",
+      "url": "http://localhost:5173/",
+      "viewport": "375x667",
+      "mode": "reduced",
+      "screenshots": [],
+      "loadingScreenshot": null,
+      "error": "Navigation failed: net::ERR_CONNECTION_REFUSED",
+      "normal": null,
+      "scaled": null
+    },
+    {
+      "route": "/",
+      "url": "http://localhost:5173/",
+      "viewport": "375x667",
+      "mode": "3g",
+      "screenshots": [
+        "design-audit/screenshots/01-root-375x667-3g-loading.png"
+      ],
+      "loadingScreenshot": "design-audit/screenshots/01-root-375x667-3g-loading.png",
+      "error": "Navigation failed: net::ERR_CONNECTION_REFUSED",
+      "normal": null,
+      "scaled": null
+    }
+  ],
+  "limitations": [
+    "/ 390x844 light: Navigation failed: net::ERR_CONNECTION_REFUSED",
+    "/ 390x844 dark: Navigation failed: net::ERR_CONNECTION_REFUSED",
+    "/ 390x844 reduced: Navigation failed: net::ERR_CONNECTION_REFUSED",
+    "/ 390x844 3g: Navigation failed: net::ERR_CONNECTION_REFUSED",
+    "/ 375x667 light: Navigation failed: net::ERR_CONNECTION_REFUSED",
+    "/ 375x667 dark: Navigation failed: net::ERR_CONNECTION_REFUSED",
+    "/ 375x667 reduced: Navigation failed: net::ERR_CONNECTION_REFUSED",
+    "/ 375x667 3g: Navigation failed: net::ERR_CONNECTION_REFUSED",
+    "No route produced runtime evidence; check the preview URL and dev server."
+  ]
+}

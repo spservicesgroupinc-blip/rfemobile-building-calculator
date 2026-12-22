@@ -143,7 +143,7 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
             )}
           </>
         ) : (
-          <p className="panel-empty">Add dimensions and foam depths to see the material breakdown.</p>
+          <p className="panel-empty">Enter building Length, Width, and Wall height above, then set foam Depth on the foam cards to see the breakdown.</p>
         )}
       </div>
 

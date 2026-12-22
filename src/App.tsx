@@ -11,6 +11,7 @@ import { buildSummary } from './summary';
 import { FoamCard } from './components/FoamCard';
 import { NumberField } from './components/NumberField';
 import { ResultsPanel } from './components/ResultsPanel';
+import { ResultsSheet } from './components/ResultsSheet';
 import { Segmented } from './components/Segmented';
 import { SettingsSheet } from './components/SettingsSheet';
 import { Toggle } from './components/Toggle';
@@ -70,6 +71,13 @@ function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [dockOpen, setDockOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [undoState, setUndoState] = useState<{ label: string; restore: () => void } | null>(null);
+  const [resetConfirm, setResetConfirm] = useState(false);
+
+  const showUndo = (label: string, restore: () => void) => {
+    setUndoState({ label, restore });
+    setTimeout(() => setUndoState(null), 5000);
+  };
 
   useEffect(() => {
     try {
@@ -122,12 +130,19 @@ function App() {
           : prev.additionalAreas,
     }));
 
-  const resetCalculation = () =>
-    setInputs((prev) => ({
-      ...structuredClone(DEFAULT_BUILDING_INPUTS),
-      yields: prev.yields,
-      costs: prev.costs,
-    }));
+  const resetCalculation = () => {
+    setInputs((prev) => {
+      const restored = {
+        ...structuredClone(DEFAULT_BUILDING_INPUTS),
+        yields: prev.yields,
+        costs: prev.costs,
+      };
+      showUndo('Calculation reset', () => setInputs(prev));
+      if (navigator.vibrate) navigator.vibrate(50);
+      return restored;
+    });
+    setResetConfirm(false);
+  };
 
   const addArea = () =>
     set('additionalAreas', [...inputs.additionalAreas, { type: 'Wall', length: 0, width: 0 }]);
@@ -140,16 +155,24 @@ function App() {
       ),
     }));
 
-  const removeArea = (index: number) =>
+  const removeArea = (index: number) => {
+    const removed = inputs.additionalAreas[index];
     set(
       'additionalAreas',
       inputs.additionalAreas.filter((_, i) => i !== index),
     );
+    showUndo('Area removed', () => setInputs((prev) => ({
+      ...prev,
+      additionalAreas: [...prev.additionalAreas.slice(0, index), removed, ...prev.additionalAreas.slice(index)],
+    })));
+  };
 
   const copySummary = async () => {
     const text = buildSummary(inputs, results);
+    let success = false;
     try {
       await navigator.clipboard.writeText(text);
+      success = true;
     } catch {
       const area = document.createElement('textarea');
       area.value = text;
@@ -160,12 +183,18 @@ function App() {
       area.select();
       try {
         document.execCommand('copy');
+        success = true;
       } catch {
-        // Clipboard blocked; nothing else to do.
+        // Clipboard fully blocked
       }
       area.remove();
     }
-    setCopied(true);
+    if (success) {
+      setCopied(true);
+      if (navigator.vibrate) navigator.vibrate(10);
+    } else {
+      alert('Copy failed. Please select and copy manually:\n\n' + text);
+    }
   };
 
   const shareSummary = async () => {
@@ -173,6 +202,7 @@ function App() {
     if (navigator.share) {
       try {
         await navigator.share({ title: 'RFE Quick Quote Calculator', text });
+        if (navigator.vibrate) navigator.vibrate([10, 50, 10]);
         return;
       } catch (error) {
         // Dismissing the share sheet is not a failure — don't fall through to SMS.
@@ -180,6 +210,7 @@ function App() {
       }
     }
     // Fallback where Web Share is unavailable: open the messaging app, prefilled.
+    if (navigator.vibrate) navigator.vibrate([10, 50, 10]);
     window.location.href = `sms:?&body=${encodeURIComponent(text)}`;
   };
 
@@ -202,7 +233,7 @@ function App() {
             <button
               type="button"
               className="btn ghost"
-              onClick={resetCalculation}
+              onClick={() => setResetConfirm(true)}
               aria-label="Reset calculation"
             >
               <ResetIcon />
@@ -322,7 +353,7 @@ function App() {
               </div>
 
               {inputs.additionalAreas.length === 0 ? (
-                <p className="empty">No extra wall or roof sections added.</p>
+                <p className="empty">No extra sections yet. Tap "+ Add area" above to include more walls or roof sections.</p>
               ) : (
                 <div className="area-list">
                   {inputs.additionalAreas.map((area, index) => (
@@ -419,47 +450,60 @@ function App() {
         </span>
       </button>
 
-      {dockOpen && (
-        <div className="sheet-overlay" onClick={() => setDockOpen(false)}>
-          <div
-            className="sheet-body"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Estimate"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="sheet-grab" aria-hidden="true" />
-            <ResultsPanel
-              results={results}
-              copied={copied}
-              onCopy={copySummary}
-              onShare={shareSummary}
-              flat
-            />
-            <button
-              type="button"
-              className="btn primary wide"
-              onClick={() => setDockOpen(false)}
-            >
-              Done
-            </button>
-          </div>
-        </div>
-      )}
+      <ResultsSheet
+        open={dockOpen}
+        results={results}
+        copied={copied}
+        onCopy={copySummary}
+        onShare={shareSummary}
+        onClose={() => setDockOpen(false)}
+      />
 
       <SettingsSheet
         open={settingsOpen}
         settings={{ yields: inputs.yields, costs: inputs.costs }}
         onChange={(settings) => setInputs((prev) => ({ ...prev, ...settings }))}
         onRestoreDefaults={() =>
-          setInputs((prev) => ({
-            ...prev,
-            yields: { ...DEFAULT_BUILDING_INPUTS.yields },
-            costs: { ...DEFAULT_BUILDING_INPUTS.costs },
-          }))
+          setInputs((prev) => {
+            showUndo('Defaults restored', () => setInputs(prev));
+            return {
+              ...prev,
+              yields: { ...DEFAULT_BUILDING_INPUTS.yields },
+              costs: { ...DEFAULT_BUILDING_INPUTS.costs },
+            };
+          })
         }
         onClose={() => setSettingsOpen(false)}
       />
+
+      {undoState && (
+        <div className="undo-toast" role="status" aria-live="polite">
+          <span>{undoState.label}</span>
+          <button type="button" className="btn small" onClick={() => { undoState.restore(); setUndoState(null); }}>
+            Undo
+          </button>
+        </div>
+      )}
+
+      {resetConfirm && (
+        <div className="sheet-overlay" onClick={() => setResetConfirm(false)}>
+          <div className="sheet-body" role="dialog" aria-modal="true" aria-label="Reset calculation" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-grab" aria-hidden="true" />
+            <div style={{ padding: '20px 0' }}>
+              <h2 style={{ margin: '0 0 8px', fontSize: '17px', fontWeight: '800' }}>Reset calculation?</h2>
+              <p style={{ margin: 0, color: 'var(--ink-2)' }}>All entered dimensions will be cleared. Material settings will be kept.</p>
+            </div>
+            <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+              <button type="button" className="btn ghost wide" onClick={() => setResetConfirm(false)} style={{ flex: 1 }}>
+                Cancel
+              </button>
+              <button type="button" className="btn destructive wide" onClick={resetCalculation} style={{ flex: 1 }}>
+                Reset
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="sr-only" aria-live="polite">
         Total estimate {money(results.totalEstimate)}, including material cost{' '}
