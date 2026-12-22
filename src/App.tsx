@@ -5,6 +5,7 @@ import {
   CalculationMode,
   DEFAULT_BUILDING_INPUTS,
   calculateBuildingMaterials,
+  parsePitch,
 } from './calculator';
 import { fmt, money } from './format';
 import { buildSummary } from './summary';
@@ -15,7 +16,7 @@ import { ResultsSheet } from './components/ResultsSheet';
 import { Segmented } from './components/Segmented';
 import { SettingsSheet } from './components/SettingsSheet';
 import { Toggle } from './components/Toggle';
-import { ChevronUpIcon, GearIcon, ResetIcon, XIcon } from './components/Icons';
+import { GearIcon, ResetIcon, XIcon } from './components/Icons';
 import { InstallPrompt } from './components/InstallPrompt';
 import { OfflineBanner } from './components/OfflineBanner';
 
@@ -109,6 +110,8 @@ function App() {
   }, [dockOpen]);
 
   const results = useMemo(() => calculateBuildingMaterials(inputs), [inputs]);
+
+  const pitchData = useMemo(() => parsePitch(inputs.roofPitch), [inputs.roofPitch]);
 
   const totalArea = results.totalWallArea + results.totalRoofArea;
   const totalBdFt = results.wallBdFt + results.roofBdFt;
@@ -214,15 +217,17 @@ function App() {
     window.location.href = `sms:?&body=${encodeURIComponent(text)}`;
   };
 
+  const anySheetOpen = dockOpen || settingsOpen;
+
   return (
     <>
-      <div className="page">
+      <div className={`page${anySheetOpen ? ' sheet-open' : ''}`}>
         <header className="topbar">
           <img
             className="brand-logo"
             src="/assets/rfe-logo.png"
-            width={316}
-            height={101}
+            width={200}
+            height={64}
             alt="RFE Foam Equipment. Innovative Equipment Solutions."
           />
           <div className="topbar-title">
@@ -307,7 +312,12 @@ function App() {
                     />
                     <span className="unit">{results.slopeFactor.toFixed(2)}×</span>
                   </div>
-                  <p className="field-hint">4/12, 18 deg, or 0</p>
+                  {inputs.roofPitch && results.slopeFactor === 1 && pitchData.display.startsWith('Invalid') && (
+                    <p className="field-hint" style={{ color: 'var(--destructive)' }}>{pitchData.display}</p>
+                  )}
+                  {!inputs.roofPitch || !pitchData.display.startsWith('Invalid') ? (
+                    <p className="field-hint">4/12, 18 deg, or 0</p>
+                  ) : null}
                 </div>
                 )}
               </div>
@@ -444,9 +454,6 @@ function App() {
           {totalSets.toFixed(2)} sets
           <br />
           {fmt(totalBdFt)} bd ft
-        </span>
-        <span className="dock-chevron" aria-hidden="true">
-          <ChevronUpIcon />
         </span>
       </button>
 

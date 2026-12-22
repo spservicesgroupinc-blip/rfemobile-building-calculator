@@ -9,13 +9,13 @@ const base = {
   strokeWidth: 1.8,
   strokeLinecap: 'round' as const,
   strokeLinejoin: 'round' as const,
-  width: 20,
-  height: 20,
+  width: 24,
+  height: 24,
   'aria-hidden': true,
 };
 
 export const BuildingIcon: React.FC<IconProps> = () => (
-  <svg {...base} width={22} height={22}>
+  <svg {...base}>
     <path d="M3 21h18" />
     <path d="M5 21V8l7-4 7 4v13" />
     <path d="M9 21v-6h6v6" />
@@ -35,34 +35,28 @@ export const XIcon: React.FC<IconProps> = () => (
   </svg>
 );
 
-export const ChevronUpIcon: React.FC<IconProps> = () => (
-  <svg {...base}>
-    <path d="m6 15 6-6 6 6" />
-  </svg>
-);
-
 export const CopyIcon: React.FC<IconProps> = () => (
-  <svg {...base} width={16} height={16}>
+  <svg {...base}>
     <rect x="9" y="9" width="11" height="11" rx="2" />
     <path d="M5 15V5a2 2 0 0 1 2-2h10" />
   </svg>
 );
 
 export const CheckIcon: React.FC<IconProps> = () => (
-  <svg {...base} width={16} height={16}>
+  <svg {...base}>
     <path d="m4 12 5 5L20 6" />
   </svg>
 );
 
 export const ResetIcon: React.FC<IconProps> = () => (
-  <svg {...base} width={16} height={16}>
+  <svg {...base}>
     <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
     <path d="M3 3v5h5" />
   </svg>
 );
 
 export const InstallIcon: React.FC<IconProps> = () => (
-  <svg {...base} width={16} height={16}>
+  <svg {...base}>
     <path d="M12 3v12" />
     <path d="m7 11 5 5 5-5" />
     <path d="M4 19h16" />
@@ -70,7 +64,7 @@ export const InstallIcon: React.FC<IconProps> = () => (
 );
 
 export const ShareIcon: React.FC<IconProps> = () => (
-  <svg {...base} width={16} height={16}>
+  <svg {...base}>
     <path d="M12 15V3" />
     <path d="m8 7 4-4 4 4" />
     <path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7" />
@@ -78,7 +72,7 @@ export const ShareIcon: React.FC<IconProps> = () => (
 );
 
 export const WifiOffIcon: React.FC<IconProps> = () => (
-  <svg {...base} width={16} height={16}>
+  <svg {...base}>
     <path d="m2 2 20 20" />
     <path d="M8.5 16.5a5 5 0 0 1 7 0" />
     <path d="M2 8.8a15 15 0 0 1 4.2-2.6" />
