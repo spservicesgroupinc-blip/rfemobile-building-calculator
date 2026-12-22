@@ -753,6 +753,29 @@ button {
   color: var(--panel-ink-2);
 }
 
+.cost-lines {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--panel-line);
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.cost-lines div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cost-lines span {
+  color: var(--panel-ink-2);
+}
+
+.cost-lines strong {
+  font-variant-numeric: tabular-nums;
+}
+
 .copy-btn {
   flex: none;
   display: inline-flex;

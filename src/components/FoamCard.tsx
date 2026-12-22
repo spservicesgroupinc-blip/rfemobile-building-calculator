@@ -48,6 +48,14 @@ export const FoamCard: React.FC<FoamCardProps> = ({ title, settings, area, onCha
           value={settings.wastePercentage}
           onChange={(wastePercentage) => onChange({ ...settings, wastePercentage })}
         />
+        <NumberField
+          label="Cost per sq ft"
+          unit="$"
+          step={0.25}
+          hint="Added on top of material cost"
+          value={settings.costPerSqFt}
+          onChange={(costPerSqFt) => onChange({ ...settings, costPerSqFt })}
+        />
       </div>
 
       <p className="card-foot">

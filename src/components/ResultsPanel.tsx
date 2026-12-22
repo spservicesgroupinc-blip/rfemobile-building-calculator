@@ -51,14 +51,25 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({ results, copied, onC
     <div className={`panel${flat ? ' panel-flat' : ''}`}>
       <div className="panel-head">
         <div>
-          <span className="panel-eyebrow">Material take-off</span>
-          <div className="panel-cost">{money(results.materialCost)}</div>
+          <span className="panel-eyebrow">Total estimate</span>
+          <div className="panel-cost">{money(results.totalEstimate)}</div>
           <span className="panel-sub">{formatPerSqFt(results)}</span>
         </div>
         <button type="button" className="copy-btn" onClick={onCopy} aria-label="Copy material summary">
           {copied ? <CheckIcon /> : <CopyIcon />}
           <span>{copied ? 'Copied' : 'Copy'}</span>
         </button>
+      </div>
+
+      <div className="cost-lines">
+        <div>
+          <span>Material cost</span>
+          <strong>{money(results.materialCost)}</strong>
+        </div>
+        <div>
+          <span>Square-foot cost</span>
+          <strong>{money(results.areaCost)}</strong>
+        </div>
       </div>
 
       <div className="stat-grid">
@@ -114,7 +125,8 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({ results, copied, onC
       </div>
 
       <p className="panel-note">
-        Foam material only — excludes labor, equipment and prep materials.
+        Total estimate = foam material + square-foot cost. Excludes equipment and prep
+        materials.
       </p>
     </div>
   );

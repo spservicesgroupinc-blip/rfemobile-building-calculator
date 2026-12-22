@@ -1,6 +1,7 @@
 // Building-only material calculations, ported from RFEMOBILE
 // (utils/calculatorHelpers.ts, CalculationMode.BUILDING branch).
-// Labor, sq-ft pricing, inventory/prep items and saved estimates are excluded.
+// Labor, inventory/prep items and saved estimates are excluded (an optional
+// per-sq-ft cost can be added on top of the foam material cost).
 
 export type FoamType = 'Open Cell' | 'Closed Cell';
 export type AreaType = 'Wall' | 'Roof';
@@ -10,6 +11,8 @@ export interface FoamSettings {
   type: FoamType;
   thickness: number;
   wastePercentage: number;
+  /** Optional $/sq ft added on top of material cost (e.g. labor). 0 = off. */
+  costPerSqFt: number;
 }
 
 export interface AdditionalArea {
@@ -61,6 +64,10 @@ export interface BuildingResults {
   openCellCost: number;
   closedCellCost: number;
   materialCost: number;
+  wallAreaCost: number;
+  roofAreaCost: number;
+  areaCost: number;
+  totalEstimate: number;
 }
 
 // Defaults from RFEMOBILE context/CalculatorContext.tsx DEFAULT_STATE.
@@ -73,8 +80,8 @@ export const DEFAULT_BUILDING_INPUTS: BuildingInputs = {
   isMetalSurface: false,
   calculationMode: 'full',
   additionalAreas: [],
-  wallSettings: { type: 'Closed Cell', thickness: 1.0, wastePercentage: 5 },
-  roofSettings: { type: 'Open Cell', thickness: 4.0, wastePercentage: 5 },
+  wallSettings: { type: 'Closed Cell', thickness: 1.0, wastePercentage: 5, costPerSqFt: 0 },
+  roofSettings: { type: 'Open Cell', thickness: 4.0, wastePercentage: 5, costPerSqFt: 0 },
   yields: { openCell: 16000, closedCell: 4000, openCellStrokes: 6600, closedCellStrokes: 6600 },
   costs: { openCell: 2000, closedCell: 2600 },
 };
@@ -177,6 +184,14 @@ export const calculateBuildingMaterials = (state: BuildingInputs): BuildingResul
   // Foam material cost
   const openCellCost = openCellSets * (state.costs.openCell || 0);
   const closedCellCost = closedCellSets * (state.costs.closedCell || 0);
+  const materialCost = round2(openCellCost + closedCellCost);
+
+  // Optional square-foot cost, priced on total spray area per section.
+  // Walls-only mode zeroes the roof area, so its sq-ft cost drops out too.
+  const wallAreaCost = round2(totalWallArea * (wallSettings.costPerSqFt || 0));
+  const roofAreaCost = round2(totalRoofArea * (roofSettings.costPerSqFt || 0));
+  const areaCost = round2(wallAreaCost + roofAreaCost);
+  const totalEstimate = round2(materialCost + areaCost);
 
   return {
     perimeter: round2(perimeter),
@@ -197,6 +212,10 @@ export const calculateBuildingMaterials = (state: BuildingInputs): BuildingResul
     closedCellStrokes: Math.round(closedCellStrokes),
     openCellCost: round2(openCellCost),
     closedCellCost: round2(closedCellCost),
-    materialCost: round2(openCellCost + closedCellCost),
+    materialCost,
+    wallAreaCost,
+    roofAreaCost,
+    areaCost,
+    totalEstimate,
   };
 };

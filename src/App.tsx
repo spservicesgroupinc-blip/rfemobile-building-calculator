@@ -386,8 +386,8 @@ function App() {
         aria-haspopup="dialog"
       >
         <span className="dock-info">
-          <span className="lbl">Material cost</span>
-          <span className="amt">{money(results.materialCost)}</span>
+          <span className="lbl">Total estimate</span>
+          <span className="amt">{money(results.totalEstimate)}</span>
         </span>
         <span className="dock-meta">
           {totalSets.toFixed(2)} sets
@@ -405,7 +405,7 @@ function App() {
             className="sheet-body"
             role="dialog"
             aria-modal="true"
-            aria-label="Material take-off"
+            aria-label="Estimate"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="sheet-grab" aria-hidden="true" />
@@ -436,8 +436,9 @@ function App() {
       />
 
       <div className="sr-only" aria-live="polite">
-        Material cost {money(results.materialCost)}, {totalSets.toFixed(2)} sets,{' '}
-        {fmt(totalBdFt)} board feet across {fmt(totalArea)} square feet.
+        Total estimate {money(results.totalEstimate)}, including material cost{' '}
+        {money(results.materialCost)}, {totalSets.toFixed(2)} sets, {fmt(totalBdFt)} board
+        feet across {fmt(totalArea)} square feet.
       </div>
     </>
   );

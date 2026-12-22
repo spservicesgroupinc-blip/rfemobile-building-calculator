@@ -33,15 +33,29 @@ export const buildSummary = (inputs: BuildingInputs, results: BuildingResults): 
   }
 
   lines.push(`Material cost: ${money(results.materialCost)}`);
+  if (inputs.wallSettings.costPerSqFt > 0) {
+    lines.push(
+      `Walls square-foot cost: ${fmt(results.totalWallArea)} sq ft × ${money2(inputs.wallSettings.costPerSqFt)} = ${money(results.wallAreaCost)}`,
+    );
+  }
+  if (!wallsOnly && inputs.roofSettings.costPerSqFt > 0) {
+    lines.push(
+      `Roof square-foot cost: ${fmt(results.totalRoofArea)} sq ft × ${money2(inputs.roofSettings.costPerSqFt)} = ${money(results.roofAreaCost)}`,
+    );
+  }
+  if (results.areaCost > 0) {
+    lines.push(`Square-foot cost: ${money(results.areaCost)}`);
+  }
+  lines.push(`Total estimate: ${money(results.totalEstimate)}`);
   return lines.join('\n');
 };
 
-export const materialCostPerSqFt = (results: BuildingResults): number => {
+export const estimatePerSqFt = (results: BuildingResults): number => {
   const area = results.totalWallArea + results.totalRoofArea;
-  return area > 0 ? results.materialCost / area : 0;
+  return area > 0 ? results.totalEstimate / area : 0;
 };
 
 export const formatPerSqFt = (results: BuildingResults): string => {
   const area = results.totalWallArea + results.totalRoofArea;
-  return area > 0 ? `≈ ${money2(materialCostPerSqFt(results))} per sq ft` : 'Enter dimensions to begin';
+  return area > 0 ? `≈ ${money2(estimatePerSqFt(results))} per sq ft` : 'Enter dimensions to begin';
 };
