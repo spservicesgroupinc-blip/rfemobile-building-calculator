@@ -2,12 +2,13 @@ import React from 'react';
 import { BuildingResults } from '../calculator';
 import { fmt, money } from '../format';
 import { formatPerSqFt } from '../summary';
-import { CheckIcon, CopyIcon } from './Icons';
+import { CheckIcon, CopyIcon, ShareIcon } from './Icons';
 
 interface ResultsPanelProps {
   results: BuildingResults;
   copied: boolean;
   onCopy: () => void;
+  onShare: () => void;
   flat?: boolean;
 }
 
@@ -38,7 +39,13 @@ const FoamRow: React.FC<FoamRowProps> = ({ name, color, bdFt, sets, strokes, cos
   </div>
 );
 
-export const ResultsPanel: React.FC<ResultsPanelProps> = ({ results, copied, onCopy, flat }) => {
+export const ResultsPanel: React.FC<ResultsPanelProps> = ({
+  results,
+  copied,
+  onCopy,
+  onShare,
+  flat,
+}) => {
   const totalArea = results.totalWallArea + results.totalRoofArea;
   const totalBdFt = results.wallBdFt + results.roofBdFt;
   const totalSets = results.openCellSets + results.closedCellSets;
@@ -55,10 +62,26 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({ results, copied, onC
           <div className="panel-cost">{money(results.totalEstimate)}</div>
           <span className="panel-sub">{formatPerSqFt(results)}</span>
         </div>
-        <button type="button" className="copy-btn" onClick={onCopy} aria-label="Copy material summary">
-          {copied ? <CheckIcon /> : <CopyIcon />}
-          <span>{copied ? 'Copied' : 'Copy'}</span>
-        </button>
+        <div className="panel-actions">
+          <button
+            type="button"
+            className="copy-btn"
+            onClick={onCopy}
+            aria-label="Copy material summary"
+          >
+            {copied ? <CheckIcon /> : <CopyIcon />}
+            <span>{copied ? 'Copied' : 'Copy'}</span>
+          </button>
+          <button
+            type="button"
+            className="copy-btn"
+            onClick={onShare}
+            aria-label="Share or text estimate"
+          >
+            <ShareIcon />
+            <span>Share</span>
+          </button>
+        </div>
       </div>
 
       <div className="cost-lines">

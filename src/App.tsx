@@ -168,6 +168,21 @@ function App() {
     setCopied(true);
   };
 
+  const shareSummary = async () => {
+    const text = buildSummary(inputs, results);
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'RFE Quick Quote Calculator', text });
+        return;
+      } catch (error) {
+        // Dismissing the share sheet is not a failure — don't fall through to SMS.
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+      }
+    }
+    // Fallback where Web Share is unavailable: open the messaging app, prefilled.
+    window.location.href = `sms:?&body=${encodeURIComponent(text)}`;
+  };
+
   return (
     <>
       <div className="page">
@@ -373,7 +388,12 @@ function App() {
           </div>
 
           <aside className="results-aside">
-            <ResultsPanel results={results} copied={copied} onCopy={copySummary} />
+            <ResultsPanel
+              results={results}
+              copied={copied}
+              onCopy={copySummary}
+              onShare={shareSummary}
+            />
           </aside>
         </div>
       </div>
@@ -409,7 +429,13 @@ function App() {
             onClick={(event) => event.stopPropagation()}
           >
             <div className="sheet-grab" aria-hidden="true" />
-            <ResultsPanel results={results} copied={copied} onCopy={copySummary} flat />
+            <ResultsPanel
+              results={results}
+              copied={copied}
+              onCopy={copySummary}
+              onShare={shareSummary}
+              flat
+            />
             <button
               type="button"
               className="btn primary wide"
