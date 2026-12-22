@@ -39,12 +39,12 @@
     --surface: #181614;
     --surface-2: #1f1c19;
     --ink: #f5f1ea;
-    --ink-2: #b4aca2;
-    --ink-3: #918880;
-    --line: #2b2723;
-    --line-strong: #3c3731;
+    --ink-2: #ccc5b9;
+    --ink-3: #bab2a6;
+    --line: #45403a;
+    --line-strong: #5d574f;
 
-    --brand: #ff4451;
+    --brand: #ff5f6b;
     --cta: #c8101f;
     --cta-ink: #ffffff;
     --brand-soft: rgba(255, 68, 81, 0.14);
@@ -52,6 +52,7 @@
 
     --panel-bg: #1b1916;
     --panel-bg-2: #221f1b;
+    --panel-ink-2: #c6c0b5;
     --panel-line: rgba(255, 255, 255, 0.09);
     --panel-line-strong: rgba(255, 255, 255, 0.16);
 
@@ -417,6 +418,10 @@ button {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   outline: none;
+}
+
+.input-wrap input::placeholder {
+  color: var(--ink-3);
 }
 
 .unit {
