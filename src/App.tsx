@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   AdditionalArea,
   BuildingInputs,
+  CalculationMode,
   DEFAULT_BUILDING_INPUTS,
   calculateBuildingMaterials,
 } from './calculator';
@@ -10,6 +11,7 @@ import { buildSummary } from './summary';
 import { FoamCard } from './components/FoamCard';
 import { NumberField } from './components/NumberField';
 import { ResultsPanel } from './components/ResultsPanel';
+import { Segmented } from './components/Segmented';
 import { SettingsSheet } from './components/SettingsSheet';
 import { Toggle } from './components/Toggle';
 import { ChevronUpIcon, GearIcon, ResetIcon, XIcon } from './components/Icons';
@@ -20,6 +22,11 @@ import { OfflineBanner } from './components/OfflineBanner';
 // cost/set). These change every sets/strokes/cost result, so they persist
 // on this device instead of resetting with the calculation inputs.
 const SETTINGS_KEY = 'building-calculator:materialSettings:v1';
+
+const MODE_OPTIONS = [
+  { value: 'full', label: 'Full building' },
+  { value: 'walls', label: 'Walls only' },
+] as const;
 
 type MaterialSettings = Pick<BuildingInputs, 'yields' | 'costs'>;
 
@@ -101,6 +108,19 @@ function App() {
 
   const set = <K extends keyof BuildingInputs>(field: K, value: BuildingInputs[K]) =>
     setInputs((prev) => ({ ...prev, [field]: value }));
+
+  const wallsOnly = inputs.calculationMode === 'walls';
+
+  const selectMode = (mode: CalculationMode) =>
+    setInputs((prev) => ({
+      ...prev,
+      calculationMode: mode,
+      // Roof sections become wall sections so no area is silently dropped.
+      additionalAreas:
+        mode === 'walls'
+          ? prev.additionalAreas.map((area) => ({ ...area, type: 'Wall' as const }))
+          : prev.additionalAreas,
+    }));
 
   const resetCalculation = () =>
     setInputs((prev) => ({
@@ -195,7 +215,17 @@ function App() {
                 <span className="pill">{fmt(results.perimeter)} ft perimeter</span>
               </div>
 
-              <div className="grid-2">
+              <div className="field">
+                <span className="field-label">Calculation</span>
+                <Segmented
+                  label="Calculation type"
+                  value={inputs.calculationMode}
+                  options={MODE_OPTIONS}
+                  onChange={selectMode}
+                />
+              </div>
+
+              <div className="grid-2 stack-top">
                 <NumberField
                   label="Length"
                   unit="ft"
@@ -214,6 +244,7 @@ function App() {
                   value={inputs.wallHeight}
                   onChange={(value) => set('wallHeight', value)}
                 />
+                {!wallsOnly && (
                 <div className="field">
                   <label className="field-label" htmlFor="roof-pitch">
                     Roof pitch
@@ -232,15 +263,18 @@ function App() {
                   </div>
                   <p className="field-hint">4/12, 18 deg, or 0</p>
                 </div>
+                )}
               </div>
 
               <div className="toggles">
-                <Toggle
-                  label="Include gables"
-                  hint="Adds triangular end-wall area from pitch"
-                  checked={inputs.includeGables}
-                  onChange={(value) => set('includeGables', value)}
-                />
+                {!wallsOnly && (
+                  <Toggle
+                    label="Include gables"
+                    hint="Adds triangular end-wall area from pitch"
+                    checked={inputs.includeGables}
+                    onChange={(value) => set('includeGables', value)}
+                  />
+                )}
                 <Toggle
                   label="Metal surface"
                   hint="Adds 15% corrugation coverage"
@@ -253,10 +287,12 @@ function App() {
                 <span className="chip">
                   Walls <b>{fmt(results.totalWallArea)} sq ft</b>
                 </span>
-                <span className="chip">
-                  Roof <b>{fmt(results.totalRoofArea)} sq ft</b>
-                </span>
-                {inputs.includeGables && (
+                {!wallsOnly && (
+                  <span className="chip">
+                    Roof <b>{fmt(results.totalRoofArea)} sq ft</b>
+                  </span>
+                )}
+                {!wallsOnly && inputs.includeGables && (
                   <span className="chip">
                     Gables <b>{fmt(results.gableArea)} sq ft</b>
                   </span>
@@ -284,7 +320,7 @@ function App() {
                         }
                       >
                         <option value="Wall">Wall</option>
-                        <option value="Roof">Roof</option>
+                        {!wallsOnly && <option value="Roof">Roof</option>}
                       </select>
                       <NumberField
                         label={`Area ${index + 1} length in feet`}
@@ -318,19 +354,21 @@ function App() {
               )}
             </section>
 
-            <div className="foam-grid">
+            <div className={`foam-grid${wallsOnly ? ' single' : ''}`}>
               <FoamCard
                 title="Walls"
                 settings={inputs.wallSettings}
                 area={results.totalWallArea}
                 onChange={(value) => set('wallSettings', value)}
               />
-              <FoamCard
-                title="Roof / ceiling"
-                settings={inputs.roofSettings}
-                area={results.totalRoofArea}
-                onChange={(value) => set('roofSettings', value)}
-              />
+              {!wallsOnly && (
+                <FoamCard
+                  title="Roof / ceiling"
+                  settings={inputs.roofSettings}
+                  area={results.totalRoofArea}
+                  onChange={(value) => set('roofSettings', value)}
+                />
+              )}
             </div>
           </div>
 

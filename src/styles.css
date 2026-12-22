@@ -697,6 +697,10 @@ button {
   }
 }
 
+.foam-grid.single {
+  grid-template-columns: 1fr;
+}
+
 /* ---------- Results panel ---------- */
 
 .panel {

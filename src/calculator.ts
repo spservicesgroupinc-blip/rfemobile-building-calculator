@@ -4,6 +4,7 @@
 
 export type FoamType = 'Open Cell' | 'Closed Cell';
 export type AreaType = 'Wall' | 'Roof';
+export type CalculationMode = 'full' | 'walls';
 
 export interface FoamSettings {
   type: FoamType;
@@ -24,6 +25,7 @@ export interface BuildingInputs {
   roofPitch: string;
   includeGables: boolean;
   isMetalSurface: boolean;
+  calculationMode: CalculationMode;
   additionalAreas: AdditionalArea[];
   wallSettings: FoamSettings;
   roofSettings: FoamSettings;
@@ -69,6 +71,7 @@ export const DEFAULT_BUILDING_INPUTS: BuildingInputs = {
   roofPitch: '4/12',
   includeGables: true,
   isMetalSurface: false,
+  calculationMode: 'full',
   additionalAreas: [],
   wallSettings: { type: 'Closed Cell', thickness: 1.0, wastePercentage: 5 },
   roofSettings: { type: 'Open Cell', thickness: 4.0, wastePercentage: 5 },
@@ -118,9 +121,10 @@ export const calculateBuildingMaterials = (state: BuildingInputs): BuildingResul
   const {
     length, width, wallHeight, roofPitch,
     includeGables, isMetalSurface, wallSettings, roofSettings,
-    additionalAreas,
+    additionalAreas, calculationMode,
   } = state;
 
+  const wallsOnly = calculationMode === 'walls';
   const pitchData = parsePitch(roofPitch);
   const slopeFactor = pitchData.factor;
 
@@ -130,21 +134,24 @@ export const calculateBuildingMaterials = (state: BuildingInputs): BuildingResul
   // Full building geometry (CalculationMode.BUILDING only)
   const perimeter = 2 * (length + width);
   const baseWallArea = perimeter * wallHeight;
-  const baseRoofArea = length * width * slopeFactor;
+  const baseRoofArea = wallsOnly ? 0 : length * width * slopeFactor;
 
   let gableArea = 0;
-  if (includeGables) {
+  if (includeGables && !wallsOnly) {
     const riseOver12 = Math.sqrt(Math.pow(slopeFactor, 2) - 1);
     gableArea = width * ((width / 2) * riseOver12);
   }
 
   // Additional areas
+  // In walls-only mode every additional area counts as wall area.
   const additionalWallArea = additionalAreas
-    .filter((a) => a.type === 'Wall')
+    .filter((a) => wallsOnly || a.type === 'Wall')
     .reduce((sum, a) => sum + a.length * a.width, 0);
-  const additionalRoofArea = additionalAreas
-    .filter((a) => a.type === 'Roof')
-    .reduce((sum, a) => sum + a.length * a.width, 0);
+  const additionalRoofArea = wallsOnly
+    ? 0
+    : additionalAreas
+        .filter((a) => a.type === 'Roof')
+        .reduce((sum, a) => sum + a.length * a.width, 0);
 
   const totalWallArea = (baseWallArea + gableArea + additionalWallArea) * surfaceFactor;
   const totalRoofArea = (baseRoofArea + additionalRoofArea) * surfaceFactor;
