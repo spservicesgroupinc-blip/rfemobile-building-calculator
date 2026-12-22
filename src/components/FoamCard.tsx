@@ -1,0 +1,59 @@
+import React from 'react';
+import { FoamSettings } from '../calculator';
+import { fmt } from '../format';
+import { NumberField } from './NumberField';
+import { Segmented } from './Segmented';
+
+const TYPE_OPTIONS = [
+  { value: 'Open Cell', label: 'Open cell' },
+  { value: 'Closed Cell', label: 'Closed cell' },
+] as const;
+
+interface FoamCardProps {
+  title: string;
+  settings: FoamSettings;
+  area: number;
+  onChange: (settings: FoamSettings) => void;
+}
+
+export const FoamCard: React.FC<FoamCardProps> = ({ title, settings, area, onChange }) => {
+  const bdFt = area * settings.thickness * (1 + settings.wastePercentage / 100);
+
+  return (
+    <section className="card">
+      <div className="card-head">
+        <h2 className="card-title">{title}</h2>
+        <span className="pill">{fmt(area)} sq ft</span>
+      </div>
+
+      <Segmented
+        label={`${title} foam type`}
+        value={settings.type}
+        options={TYPE_OPTIONS}
+        onChange={(type) => onChange({ ...settings, type })}
+      />
+
+      <div className="grid-2 stack-top">
+        <NumberField
+          label="Depth"
+          unit="in"
+          step={0.5}
+          value={settings.thickness}
+          onChange={(thickness) => onChange({ ...settings, thickness })}
+        />
+        <NumberField
+          label="Waste"
+          unit="%"
+          step={1}
+          value={settings.wastePercentage}
+          onChange={(wastePercentage) => onChange({ ...settings, wastePercentage })}
+        />
+      </div>
+
+      <p className="card-foot">
+        <span>{settings.type}</span>
+        <b>{fmt(bdFt)} bd ft</b>
+      </p>
+    </section>
+  );
+};

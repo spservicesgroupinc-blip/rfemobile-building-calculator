@@ -1,0 +1,10 @@
+node_modules
+dist
+dev-dist
+.vercel
+.git
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
