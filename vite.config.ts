@@ -46,21 +46,6 @@ export default defineConfig({
             purpose: 'maskable',
           },
         ],
-        shortcuts: [
-          {
-            name: 'New quote',
-            short_name: 'New quote',
-            description: 'Start a fresh material take-off with default dimensions',
-            url: '/?action=new',
-            icons: [
-              {
-                src: '/pwa-192x192.png',
-                sizes: '192x192',
-                type: 'image/png',
-              },
-            ],
-          },
-        ],
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],

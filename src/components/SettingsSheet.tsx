@@ -3,7 +3,7 @@ import { BuildingInputs } from '../calculator';
 import { NumberField } from './NumberField';
 import { ResetIcon, XIcon } from './Icons';
 
-type MaterialSettings = Pick<BuildingInputs, 'yields' | 'costs'>;
+type MaterialSettings = Pick<BuildingInputs, 'yields' | 'costs' | 'markupPercentage'>;
 
 interface SettingsSheetProps {
   open: boolean;
@@ -33,14 +33,14 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
     <dialog
       ref={ref}
       className="sheet"
-      aria-label="Material settings"
+      aria-label="Settings"
       onClose={onClose}
       onCancel={onClose}
     >
       <div className="sheet-head">
         <div>
-          <h2>Material settings</h2>
-          <p>Drives sets, strokes and cost. Saved on this device.</p>
+          <h2>Settings</h2>
+          <p>Your foam costs, yields and markup. Saved on this device.</p>
         </div>
         <button type="button" className="btn icon" onClick={onClose} aria-label="Close settings">
           <XIcon />
@@ -48,6 +48,39 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
       </div>
 
       <div className="sheet-scroll">
+        <div className="group">
+          <h3>Cost per set</h3>
+          <div className="grid-2">
+            <NumberField
+              label="Open cell"
+              unit="$"
+              step={50}
+              value={settings.costs.openCell}
+              onChange={(openCell) => onChange({ ...settings, costs: { ...settings.costs, openCell } })}
+            />
+            <NumberField
+              label="Closed cell"
+              unit="$"
+              step={50}
+              value={settings.costs.closedCell}
+              onChange={(closedCell) =>
+                onChange({ ...settings, costs: { ...settings.costs, closedCell } })
+              }
+            />
+          </div>
+        </div>
+
+        <div className="group">
+          <h3>Markup</h3>
+          <NumberField
+            label="Markup percentage"
+            hint="Added on top of material and square-foot costs"
+            unit="%"
+            value={settings.markupPercentage}
+            onChange={(markupPercentage) => onChange({ ...settings, markupPercentage })}
+          />
+        </div>
+
         <div className="group">
           <h3>Yields</h3>
           <div className="grid-2">
@@ -93,28 +126,6 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               value={settings.yields.closedCellStrokes}
               onChange={(closedCellStrokes) =>
                 onChange({ ...settings, yields: { ...settings.yields, closedCellStrokes } })
-              }
-            />
-          </div>
-        </div>
-
-        <div className="group">
-          <h3>Cost per set</h3>
-          <div className="grid-2">
-            <NumberField
-              label="Open cell"
-              unit="$"
-              step={50}
-              value={settings.costs.openCell}
-              onChange={(openCell) => onChange({ ...settings, costs: { ...settings.costs, openCell } })}
-            />
-            <NumberField
-              label="Closed cell"
-              unit="$"
-              step={50}
-              value={settings.costs.closedCell}
-              onChange={(closedCell) =>
-                onChange({ ...settings, costs: { ...settings.costs, closedCell } })
               }
             />
           </div>

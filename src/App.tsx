@@ -21,16 +21,10 @@ import { InstallPrompt } from './components/InstallPrompt';
 import { OfflineBanner } from './components/OfflineBanner';
 
 // User material settings (Settings.tsx in RFEMOBILE: yields, strokes/set,
-// cost/set). These change every sets/strokes/cost result, so they persist
+// cost/set) plus markup. These change every sets/strokes/cost result, so they persist
 // on this device instead of resetting with the calculation inputs.
 const SETTINGS_KEY = 'building-calculator:materialSettings:v1';
 const DRAFT_KEY = 'building-calculator:draft:v1';
-const JOBS_KEY = 'building-calculator:jobs:v1';
-type SavedJob = { name: string; savedAt: number; inputs: BuildingInputs };
-const readJobs = (): SavedJob[] => {
-  try { return JSON.parse(localStorage.getItem(JOBS_KEY) || '[]') as SavedJob[]; }
-  catch { return []; }
-};
 const validPitch = (pitch: string) => !parsePitch(pitch).display.startsWith('Enter');
 const validEstimate = (data: BuildingInputs) =>
   data.length > 0 && data.width > 0 && data.wallHeight > 0 &&
@@ -43,12 +37,13 @@ const MODE_OPTIONS = [
   { value: 'walls', label: 'Walls only' },
 ] as const;
 
-type MaterialSettings = Pick<BuildingInputs, 'yields' | 'costs'>;
+type MaterialSettings = Pick<BuildingInputs, 'yields' | 'costs' | 'markupPercentage'>;
 
 const loadMaterialSettings = (): MaterialSettings => {
   const defaults: MaterialSettings = {
     yields: { ...DEFAULT_BUILDING_INPUTS.yields },
     costs: { ...DEFAULT_BUILDING_INPUTS.costs },
+    markupPercentage: DEFAULT_BUILDING_INPUTS.markupPercentage,
   };
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
@@ -71,6 +66,10 @@ const loadMaterialSettings = (): MaterialSettings => {
         parsed.costs as Record<string, unknown> | undefined,
         defaults.costs,
       ) as MaterialSettings['costs'],
+      markupPercentage: pick(
+        parsed as Record<string, unknown>,
+        { markupPercentage: defaults.markupPercentage },
+      ).markupPercentage,
     };
   } catch {
     return defaults;
@@ -83,8 +82,6 @@ function App() {
     ...(() => { try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || '{}') as Partial<BuildingInputs>; } catch { return {}; } })(),
     ...loadMaterialSettings(),
   }));
-  const [jobs, setJobs] = useState<SavedJob[]>(readJobs);
-  const [jobName, setJobName] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [dockOpen, setDockOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -115,12 +112,16 @@ function App() {
 
   useEffect(() => {
     try {
-      const settings: MaterialSettings = { yields: inputs.yields, costs: inputs.costs };
+      const settings: MaterialSettings = {
+        yields: inputs.yields,
+        costs: inputs.costs,
+        markupPercentage: inputs.markupPercentage,
+      };
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
     } catch {
       // Storage unavailable (e.g. private mode); settings still apply this session.
     }
-  }, [inputs.yields, inputs.costs]);
+  }, [inputs.yields, inputs.costs, inputs.markupPercentage]);
 
   useEffect(() => {
     try { localStorage.setItem(DRAFT_KEY, JSON.stringify(inputs)); } catch { /* Storage may be unavailable. */ }
@@ -163,25 +164,13 @@ function App() {
   const selectMode = (mode: CalculationMode) =>
     setInputs((prev) => ({ ...prev, calculationMode: mode }));
 
-  const saveJob = () => {
-    const name = jobName.trim() || `Building ${inputs.length} × ${inputs.width} ft`;
-    const next = [{ name, savedAt: Date.now(), inputs: structuredClone(inputs) }, ...jobs].slice(0, 10);
-    setJobs(next);
-    try { localStorage.setItem(JOBS_KEY, JSON.stringify(next)); } catch { /* Storage may be unavailable. */ }
-    setJobName('');
-  };
-  const removeJob = (savedAt: number) => {
-    const next = jobs.filter(job => job.savedAt !== savedAt);
-    setJobs(next);
-    try { localStorage.setItem(JOBS_KEY, JSON.stringify(next)); } catch { /* Storage may be unavailable. */ }
-  };
-
   const resetCalculation = () => {
     setInputs((prev) => {
       const restored = {
         ...structuredClone(DEFAULT_BUILDING_INPUTS),
         yields: prev.yields,
         costs: prev.costs,
+        markupPercentage: prev.markupPercentage,
       };
       showUndo('Calculation reset', () => setInputs(prev));
       if (navigator.vibrate) navigator.vibrate(50);
@@ -296,7 +285,7 @@ function App() {
               type="button"
               className="btn icon"
               onClick={() => setSettingsOpen(true)}
-              aria-label="Material settings"
+              aria-label="Settings"
             >
               <GearIcon />
             </button>
@@ -304,7 +293,7 @@ function App() {
         </header>
 
         <OfflineBanner />
-        {jobs.length > 0 && <InstallPrompt />}
+        <InstallPrompt />
 
         <div className="layout">
           <div className="col">
@@ -464,28 +453,6 @@ function App() {
               )}
             </section>
 
-            <section className="saved-jobs" aria-label="Pricing">
-              <h2 className="card-title">Pricing</h2>
-              <p className="field-hint">Optional costs for your own estimate.</p>
-              <NumberField label="Markup percentage" unit="%" value={inputs.markupPercentage || 0}
-                onChange={value => set('markupPercentage', value)} />
-            </section>
-
-            <section className="saved-jobs" aria-label="Saved jobs">
-              <div className="sub-head"><h2 className="card-title">Saved jobs</h2></div>
-              <div className="save-job-row">
-                <label className="sr-only" htmlFor="job-name">Job name</label>
-                <input id="job-name" placeholder="Job name" value={jobName} onChange={e => setJobName(e.target.value)} />
-                <button type="button" className="btn primary" onClick={saveJob} disabled={!estimateReady}>Save job</button>
-              </div>
-              {jobs.map(job => <div className="saved-job" key={job.savedAt}>
-                <button type="button" onClick={() => setInputs(structuredClone(job.inputs))}>
-                  <strong>{job.name}</strong><span>{new Date(job.savedAt).toLocaleDateString()}</span>
-                </button>
-                <button type="button" aria-label={`Remove ${job.name}`} onClick={() => removeJob(job.savedAt)}><XIcon /></button>
-              </div>)}
-            </section>
-
             <div className={`foam-grid${wallsOnly ? ' single' : ''}`}>
               <FoamCard
                 title="Walls"
@@ -546,7 +513,11 @@ function App() {
 
       <SettingsSheet
         open={settingsOpen}
-        settings={{ yields: inputs.yields, costs: inputs.costs }}
+        settings={{
+          yields: inputs.yields,
+          costs: inputs.costs,
+          markupPercentage: inputs.markupPercentage,
+        }}
         onChange={(settings) => setInputs((prev) => ({ ...prev, ...settings }))}
         onRestoreDefaults={() =>
           setInputs((prev) => {
@@ -555,6 +526,7 @@ function App() {
               ...prev,
               yields: { ...DEFAULT_BUILDING_INPUTS.yields },
               costs: { ...DEFAULT_BUILDING_INPUTS.costs },
+              markupPercentage: DEFAULT_BUILDING_INPUTS.markupPercentage,
             };
           })
         }
@@ -576,7 +548,7 @@ function App() {
           <div className="sheet-body">
             <div style={{ padding: '20px 0' }}>
               <h2 style={{ margin: '0 0 8px', fontSize: '17px', fontWeight: '800' }}>Reset calculation?</h2>
-              <p style={{ margin: 0, color: 'var(--ink-2)' }}>All entered dimensions will be cleared. Material settings will be kept.</p>
+              <p style={{ margin: 0, color: 'var(--ink-2)' }}>All entered dimensions will be cleared. Your settings will be kept.</p>
             </div>
             <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
               <button type="button" className="btn ghost wide" onClick={() => setResetConfirm(false)} style={{ flex: 1 }}>

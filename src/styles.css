@@ -1146,13 +1146,6 @@ button {
 .foam-details summary { min-height: 48px; padding: 12px 0; cursor: pointer; font-weight: 700; }
 .foam-details summary span { float: right; color: #a81a20; }
 .foam-details[open] summary { margin-bottom: 12px; }
-.saved-jobs { margin-top: 16px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
-.save-job-row { display: flex; gap: 8px; margin-top: 12px; }
-.save-job-row input { min-width: 0; flex: 1; border: 1px solid var(--line); border-radius: 10px; padding: 10px; font: inherit; }
-.saved-job { display: flex; align-items: center; width: 100%; border-bottom: 1px solid var(--line); }
-.saved-job button { min-height: 48px; border: 0; background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
-.saved-job button:first-child { display: flex; flex: 1; justify-content: space-between; gap: 8px; align-items: center; text-align: left; }
-.saved-job button:last-child { min-width: 48px; }
 .equipment-link { display: inline-block; margin-top: 16px; color: var(--brand); font-weight: 700; }
 .reset-dialog { width: min(420px, calc(100% - 24px)) !important; margin: auto !important; border-radius: 16px !important; }
 .reset-dialog .sheet-body { max-height: none; }
