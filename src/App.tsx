@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AdditionalArea,
   BuildingInputs,
@@ -16,7 +16,7 @@ import { ResultsSheet } from './components/ResultsSheet';
 import { Segmented } from './components/Segmented';
 import { SettingsSheet } from './components/SettingsSheet';
 import { Toggle } from './components/Toggle';
-import { GearIcon, ResetIcon, XIcon } from './components/Icons';
+import { GearIcon, MoonIcon, ResetIcon, SunIcon, XIcon } from './components/Icons';
 import { InstallPrompt } from './components/InstallPrompt';
 import { OfflineBanner } from './components/OfflineBanner';
 
@@ -24,6 +24,19 @@ import { OfflineBanner } from './components/OfflineBanner';
 // cost/set). These change every sets/strokes/cost result, so they persist
 // on this device instead of resetting with the calculation inputs.
 const SETTINGS_KEY = 'building-calculator:materialSettings:v1';
+const DRAFT_KEY = 'building-calculator:draft:v1';
+const JOBS_KEY = 'building-calculator:jobs:v1';
+type SavedJob = { name: string; savedAt: number; inputs: BuildingInputs };
+const readJobs = (): SavedJob[] => {
+  try { return JSON.parse(localStorage.getItem(JOBS_KEY) || '[]') as SavedJob[]; }
+  catch { return []; }
+};
+const validPitch = (pitch: string) => !parsePitch(pitch).display.startsWith('Enter');
+const validEstimate = (data: BuildingInputs) =>
+  data.length > 0 && data.width > 0 && data.wallHeight > 0 &&
+  (data.markupPercentage || 0) >= 0 &&
+  (data.calculationMode === 'walls' || validPitch(data.roofPitch)) &&
+  data.yields.openCell > 0 && data.yields.closedCell > 0;
 
 const MODE_OPTIONS = [
   { value: 'full', label: 'Full building' },
@@ -67,13 +80,33 @@ const loadMaterialSettings = (): MaterialSettings => {
 function App() {
   const [inputs, setInputs] = useState<BuildingInputs>(() => ({
     ...structuredClone(DEFAULT_BUILDING_INPUTS),
+    ...(() => { try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || '{}') as Partial<BuildingInputs>; } catch { return {}; } })(),
     ...loadMaterialSettings(),
   }));
+  const [jobs, setJobs] = useState<SavedJob[]>(readJobs);
+  const [jobName, setJobName] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [dockOpen, setDockOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [undoState, setUndoState] = useState<{ label: string; restore: () => void } | null>(null);
   const [resetConfirm, setResetConfirm] = useState(false);
+  const [theme, setTheme] = useState<'light' | 'dark'>(
+    () => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
+  );
+  const toggleTheme = () => {
+    const next = theme === 'light' ? 'dark' : 'light';
+    setTheme(next);
+    document.documentElement.dataset.theme = next;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next === 'dark' ? '#0d0c0b' : '#f4f0e9');
+    try { localStorage.setItem('rfe-calculator-theme', next); } catch { /* Keep the current theme for this session. */ }
+  };
+  const resetDialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = resetDialog.current;
+    if (!dialog) return;
+    if (resetConfirm && !dialog.open) dialog.showModal();
+    if (!resetConfirm && dialog.open) dialog.close();
+  }, [resetConfirm]);
 
   const showUndo = (label: string, restore: () => void) => {
     setUndoState({ label, restore });
@@ -88,6 +121,10 @@ function App() {
       // Storage unavailable (e.g. private mode); settings still apply this session.
     }
   }, [inputs.yields, inputs.costs]);
+
+  useEffect(() => {
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(inputs)); } catch { /* Storage may be unavailable. */ }
+  }, [inputs]);
 
   useEffect(() => {
     if (!copied) return;
@@ -116,6 +153,7 @@ function App() {
   const totalArea = results.totalWallArea + results.totalRoofArea;
   const totalBdFt = results.wallBdFt + results.roofBdFt;
   const totalSets = results.openCellSets + results.closedCellSets;
+  const estimateReady = validEstimate(inputs);
 
   const set = <K extends keyof BuildingInputs>(field: K, value: BuildingInputs[K]) =>
     setInputs((prev) => ({ ...prev, [field]: value }));
@@ -123,15 +161,20 @@ function App() {
   const wallsOnly = inputs.calculationMode === 'walls';
 
   const selectMode = (mode: CalculationMode) =>
-    setInputs((prev) => ({
-      ...prev,
-      calculationMode: mode,
-      // Roof sections become wall sections so no area is silently dropped.
-      additionalAreas:
-        mode === 'walls'
-          ? prev.additionalAreas.map((area) => ({ ...area, type: 'Wall' as const }))
-          : prev.additionalAreas,
-    }));
+    setInputs((prev) => ({ ...prev, calculationMode: mode }));
+
+  const saveJob = () => {
+    const name = jobName.trim() || `Building ${inputs.length} × ${inputs.width} ft`;
+    const next = [{ name, savedAt: Date.now(), inputs: structuredClone(inputs) }, ...jobs].slice(0, 10);
+    setJobs(next);
+    try { localStorage.setItem(JOBS_KEY, JSON.stringify(next)); } catch { /* Storage may be unavailable. */ }
+    setJobName('');
+  };
+  const removeJob = (savedAt: number) => {
+    const next = jobs.filter(job => job.savedAt !== savedAt);
+    setJobs(next);
+    try { localStorage.setItem(JOBS_KEY, JSON.stringify(next)); } catch { /* Storage may be unavailable. */ }
+  };
 
   const resetCalculation = () => {
     setInputs((prev) => {
@@ -235,6 +278,11 @@ function App() {
             <p>Spray foam material take-off</p>
           </div>
           <div className="header-actions">
+            <button type="button" className="btn icon" onClick={toggleTheme}
+              aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+              title={theme === 'light' ? 'Dark mode' : 'Light mode'}>
+              {theme === 'light' ? <MoonIcon /> : <SunIcon />}
+            </button>
             <button
               type="button"
               className="btn ghost"
@@ -256,7 +304,7 @@ function App() {
         </header>
 
         <OfflineBanner />
-        <InstallPrompt />
+        {jobs.length > 0 && <InstallPrompt />}
 
         <div className="layout">
           <div className="col">
@@ -279,18 +327,21 @@ function App() {
               <div className="grid-2 stack-top">
                 <NumberField
                   label="Length"
+                  error={inputs.length <= 0 ? 'Enter a length above zero' : undefined}
                   unit="ft"
                   value={inputs.length}
                   onChange={(value) => set('length', value)}
                 />
                 <NumberField
                   label="Width"
+                  error={inputs.width <= 0 ? 'Enter a width above zero' : undefined}
                   unit="ft"
                   value={inputs.width}
                   onChange={(value) => set('width', value)}
                 />
                 <NumberField
                   label="Wall height"
+                  error={inputs.wallHeight <= 0 ? 'Enter a wall height above zero' : undefined}
                   unit="ft"
                   value={inputs.wallHeight}
                   onChange={(value) => set('wallHeight', value)}
@@ -310,14 +361,16 @@ function App() {
                       value={inputs.roofPitch}
                       onChange={(e) => set('roofPitch', e.target.value)}
                     />
-                    <span className="unit">{results.slopeFactor.toFixed(2)}×</span>
+                    {validPitch(inputs.roofPitch) && <span className="unit">{results.slopeFactor.toFixed(2)}×</span>}
                   </div>
-                  {inputs.roofPitch && results.slopeFactor === 1 && pitchData.display.startsWith('Invalid') && (
-                    <p className="field-hint" style={{ color: 'var(--destructive)' }}>{pitchData.display}</p>
-                  )}
-                  {!inputs.roofPitch || !pitchData.display.startsWith('Invalid') ? (
-                    <p className="field-hint">4/12, 18 deg, or 0</p>
-                  ) : null}
+                  <div className="pitch-presets" aria-label="Roof pitch presets">
+                    {['Flat', '3/12', '4/12', '6/12', '8/12'].map((label) => (
+                      <button type="button" key={label} aria-pressed={inputs.roofPitch === (label === 'Flat' ? '0' : label)}
+                        onClick={() => set('roofPitch', label === 'Flat' ? '0' : label)}>{label}</button>
+                    ))}
+                  </div>
+                  {!validPitch(inputs.roofPitch) && <p className="field-hint" role="alert">{pitchData.display}</p>}
+                  <p className="field-hint">Or enter a custom pitch, such as 18 deg</p>
                 </div>
                 )}
               </div>
@@ -363,7 +416,7 @@ function App() {
               </div>
 
               {inputs.additionalAreas.length === 0 ? (
-                <p className="empty">No extra sections yet. Tap "+ Add area" above to include more walls or roof sections.</p>
+                <p className="empty">Add walls, roof sections, or doors and windows to deduct.</p>
               ) : (
                 <div className="area-list">
                   {inputs.additionalAreas.map((area, index) => (
@@ -376,7 +429,8 @@ function App() {
                         }
                       >
                         <option value="Wall">Wall</option>
-                        {!wallsOnly && <option value="Roof">Roof</option>}
+                        <option value="Roof">Roof</option>
+                        <option value="Opening">Opening to deduct</option>
                       </select>
                       <NumberField
                         label={`Area ${index + 1} length in feet`}
@@ -395,7 +449,7 @@ function App() {
                         value={area.width}
                         onChange={(value) => updateArea(index, { width: value })}
                       />
-                      <span className="area-total">{fmt(area.length * area.width)} sq ft</span>
+                      <span className="area-total">{area.type === 'Opening' ? '−' : ''}{fmt(area.length * area.width)} sq ft</span>
                       <button
                         type="button"
                         className="remove"
@@ -408,6 +462,28 @@ function App() {
                   ))}
                 </div>
               )}
+            </section>
+
+            <section className="saved-jobs" aria-label="Pricing">
+              <h2 className="card-title">Pricing</h2>
+              <p className="field-hint">Optional costs for your own estimate.</p>
+              <NumberField label="Markup percentage" unit="%" value={inputs.markupPercentage || 0}
+                onChange={value => set('markupPercentage', value)} />
+            </section>
+
+            <section className="saved-jobs" aria-label="Saved jobs">
+              <div className="sub-head"><h2 className="card-title">Saved jobs</h2></div>
+              <div className="save-job-row">
+                <label className="sr-only" htmlFor="job-name">Job name</label>
+                <input id="job-name" placeholder="Job name" value={jobName} onChange={e => setJobName(e.target.value)} />
+                <button type="button" className="btn primary" onClick={saveJob} disabled={!estimateReady}>Save job</button>
+              </div>
+              {jobs.map(job => <div className="saved-job" key={job.savedAt}>
+                <button type="button" onClick={() => setInputs(structuredClone(job.inputs))}>
+                  <strong>{job.name}</strong><span>{new Date(job.savedAt).toLocaleDateString()}</span>
+                </button>
+                <button type="button" aria-label={`Remove ${job.name}`} onClick={() => removeJob(job.savedAt)}><XIcon /></button>
+              </div>)}
             </section>
 
             <div className={`foam-grid${wallsOnly ? ' single' : ''}`}>
@@ -429,8 +505,9 @@ function App() {
           </div>
 
           <aside className="results-aside">
-            <ResultsPanel
+              <ResultsPanel
               results={results}
+                valid={estimateReady}
               copied={copied}
               onCopy={copySummary}
               onShare={shareSummary}
@@ -447,19 +524,20 @@ function App() {
         aria-haspopup="dialog"
       >
         <span className="dock-info">
-          <span className="lbl">Total estimate</span>
-          <span className="amt">{money(results.totalEstimate)}</span>
+          <span className="lbl">{estimateReady ? 'Estimated cost' : 'Check your inputs'}</span>
+          <span className="amt">{estimateReady ? money(results.totalEstimate) : '—'}</span>
         </span>
-        <span className="dock-meta">
+        {estimateReady && <span className="dock-meta">
           {totalSets.toFixed(2)} sets
           <br />
           {fmt(totalBdFt)} bd ft
-        </span>
+        </span>}
       </button>
 
       <ResultsSheet
         open={dockOpen}
         results={results}
+        valid={estimateReady}
         copied={copied}
         onCopy={copySummary}
         onShare={shareSummary}
@@ -493,9 +571,9 @@ function App() {
       )}
 
       {resetConfirm && (
-        <div className="sheet-overlay" onClick={() => setResetConfirm(false)}>
-          <div className="sheet-body" role="dialog" aria-modal="true" aria-label="Reset calculation" onClick={(e) => e.stopPropagation()}>
-            <div className="sheet-grab" aria-hidden="true" />
+        <dialog ref={resetDialog} className="sheet reset-dialog" aria-label="Reset calculation"
+          onClose={() => setResetConfirm(false)} onCancel={() => setResetConfirm(false)}>
+          <div className="sheet-body">
             <div style={{ padding: '20px 0' }}>
               <h2 style={{ margin: '0 0 8px', fontSize: '17px', fontWeight: '800' }}>Reset calculation?</h2>
               <p style={{ margin: 0, color: 'var(--ink-2)' }}>All entered dimensions will be cleared. Material settings will be kept.</p>
@@ -509,7 +587,7 @@ function App() {
               </button>
             </div>
           </div>
-        </div>
+        </dialog>
       )}
 
       <div className="sr-only" aria-live="polite">

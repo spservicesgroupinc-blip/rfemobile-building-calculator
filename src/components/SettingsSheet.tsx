@@ -53,6 +53,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
           <div className="grid-2">
             <NumberField
               label="Open cell yield"
+              error={settings.yields.openCell <= 0 ? 'Enter a yield above zero' : undefined}
               unit="bd ft"
               step={500}
               value={settings.yields.openCell}
@@ -62,6 +63,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
             />
             <NumberField
               label="Closed cell yield"
+              error={settings.yields.closedCell <= 0 ? 'Enter a yield above zero' : undefined}
               unit="bd ft"
               step={500}
               value={settings.yields.closedCell}

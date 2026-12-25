@@ -4,7 +4,7 @@
 // per-sq-ft cost can be added on top of the foam material cost).
 
 export type FoamType = 'Open Cell' | 'Closed Cell';
-export type AreaType = 'Wall' | 'Roof';
+export type AreaType = 'Wall' | 'Roof' | 'Opening';
 export type CalculationMode = 'full' | 'walls';
 
 export interface FoamSettings {
@@ -30,6 +30,7 @@ export interface BuildingInputs {
   isMetalSurface: boolean;
   calculationMode: CalculationMode;
   additionalAreas: AdditionalArea[];
+  markupPercentage: number;
   wallSettings: FoamSettings;
   roofSettings: FoamSettings;
   yields: {
@@ -67,6 +68,7 @@ export interface BuildingResults {
   wallAreaCost: number;
   roofAreaCost: number;
   areaCost: number;
+  markupCost: number;
   totalEstimate: number;
 }
 
@@ -80,6 +82,7 @@ export const DEFAULT_BUILDING_INPUTS: BuildingInputs = {
   isMetalSurface: false,
   calculationMode: 'full',
   additionalAreas: [],
+  markupPercentage: 0,
   wallSettings: { type: 'Closed Cell', thickness: 1.0, wastePercentage: 5, costPerSqFt: 0 },
   roofSettings: { type: 'Open Cell', thickness: 4.0, wastePercentage: 5, costPerSqFt: 0 },
   yields: { openCell: 16000, closedCell: 4000, openCellStrokes: 6600, closedCellStrokes: 6600 },
@@ -105,6 +108,7 @@ export const parsePitch = (input: string): { factor: number; display: string } =
   const degMatch = cleanInput.match(/^(\d+(\.\d+)?)\s*(deg|degrees?|°)$/);
   if (degMatch) {
     const deg = parseFloat(degMatch[1]);
+    if (deg >= 90) return { factor: 1, display: 'Enter an angle below 90°' };
     const rad = deg * (Math.PI / 180);
     const factor = 1 / Math.cos(rad);
     return { factor, display: `${deg}° (${factor.toFixed(3)})` };
@@ -117,7 +121,7 @@ export const parsePitch = (input: string): { factor: number; display: string } =
     return { factor, display: `${rise}/12 (${factor.toFixed(3)})` };
   }
 
-  return { factor: 1, display: 'Invalid/Flat (1.0)' };
+  return { factor: 1, display: 'Enter a pitch like 4/12 or 18 deg' };
 };
 
 const round2 = (num: number): number => {
@@ -152,7 +156,10 @@ export const calculateBuildingMaterials = (state: BuildingInputs): BuildingResul
   // Additional areas
   // In walls-only mode every additional area counts as wall area.
   const additionalWallArea = additionalAreas
-    .filter((a) => wallsOnly || a.type === 'Wall')
+    .filter((a) => a.type === 'Wall')
+    .reduce((sum, a) => sum + a.length * a.width, 0);
+  const openingArea = additionalAreas
+    .filter((a) => a.type === 'Opening')
     .reduce((sum, a) => sum + a.length * a.width, 0);
   const additionalRoofArea = wallsOnly
     ? 0
@@ -160,7 +167,7 @@ export const calculateBuildingMaterials = (state: BuildingInputs): BuildingResul
         .filter((a) => a.type === 'Roof')
         .reduce((sum, a) => sum + a.length * a.width, 0);
 
-  const totalWallArea = (baseWallArea + gableArea + additionalWallArea) * surfaceFactor;
+  const totalWallArea = Math.max(0, baseWallArea + gableArea + additionalWallArea - openingArea) * surfaceFactor;
   const totalRoofArea = (baseRoofArea + additionalRoofArea) * surfaceFactor;
 
   // Board feet
@@ -191,7 +198,8 @@ export const calculateBuildingMaterials = (state: BuildingInputs): BuildingResul
   const wallAreaCost = round2(totalWallArea * (wallSettings.costPerSqFt || 0));
   const roofAreaCost = round2(totalRoofArea * (roofSettings.costPerSqFt || 0));
   const areaCost = round2(wallAreaCost + roofAreaCost);
-  const totalEstimate = round2(materialCost + areaCost);
+  const markupCost = round2((materialCost + areaCost) * ((state.markupPercentage || 0) / 100));
+  const totalEstimate = round2(materialCost + areaCost + markupCost);
 
   return {
     perimeter: round2(perimeter),
@@ -216,6 +224,7 @@ export const calculateBuildingMaterials = (state: BuildingInputs): BuildingResul
     wallAreaCost,
     roofAreaCost,
     areaCost,
+    markupCost,
     totalEstimate,
   };
 };

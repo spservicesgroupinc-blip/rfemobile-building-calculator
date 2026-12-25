@@ -26,6 +26,8 @@ export const FoamCard: React.FC<FoamCardProps> = ({ title, settings, area, onCha
         <span className="pill">{fmt(area)} sq ft</span>
       </div>
 
+      <details className="foam-details">
+      <summary>{settings.type} · {settings.thickness} in · {settings.wastePercentage}% waste <span>Edit</span></summary>
       <Segmented
         label={`${title} foam type`}
         value={settings.type}
@@ -34,6 +36,10 @@ export const FoamCard: React.FC<FoamCardProps> = ({ title, settings, area, onCha
       />
 
       <div className="grid-2 stack-top">
+        <div className="pitch-presets" aria-label={`${title} depth presets`}>
+          {[1, 2, 3, 4].map(depth => <button type="button" key={depth} aria-pressed={settings.thickness === depth}
+            onClick={() => onChange({ ...settings, thickness: depth })}>{depth} in</button>)}
+        </div>
         <NumberField
           label="Depth"
           unit="in"
@@ -57,6 +63,7 @@ export const FoamCard: React.FC<FoamCardProps> = ({ title, settings, area, onCha
           onChange={(costPerSqFt) => onChange({ ...settings, costPerSqFt })}
         />
       </div>
+      </details>
 
       <p className="foam-card-foot">
         <span>{settings.type}</span>

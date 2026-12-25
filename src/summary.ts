@@ -20,6 +20,10 @@ export const buildSummary = (inputs: BuildingInputs, results: BuildingResults): 
   if (!wallsOnly) {
     lines.push(`Roof: ${fmt(results.totalRoofArea)} sq ft · ${fmt(results.roofBdFt)} bd ft`);
   }
+  const openings = inputs.additionalAreas
+    .filter(area => area.type === 'Opening')
+    .reduce((total, area) => total + area.length * area.width, 0);
+  if (openings > 0) lines.push(`Openings deducted from walls: ${fmt(openings)} sq ft`);
 
   if (results.totalOpenCellBdFt > 0) {
     lines.push(
@@ -46,6 +50,7 @@ export const buildSummary = (inputs: BuildingInputs, results: BuildingResults): 
   if (results.areaCost > 0) {
     lines.push(`Square-foot cost: ${money(results.areaCost)}`);
   }
+  if (results.markupCost > 0) lines.push(`Markup: ${money(results.markupCost)}`);
   lines.push(`Total estimate: ${money(results.totalEstimate)}`);
   return lines.join('\n');
 };

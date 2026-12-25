@@ -6,6 +6,7 @@ import { CheckIcon, CopyIcon, ShareIcon } from './Icons';
 
 interface ResultsPanelProps {
   results: BuildingResults;
+  valid: boolean;
   copied: boolean;
   onCopy: () => void;
   onShare: () => void;
@@ -41,6 +42,7 @@ const FoamRow: React.FC<FoamRowProps> = ({ name, color, bdFt, sets, strokes, cos
 
 export const ResultsPanel: React.FC<ResultsPanelProps> = ({
   results,
+  valid,
   copied,
   onCopy,
   onShare,
@@ -58,15 +60,16 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
     <div className={`panel${flat ? ' panel-flat' : ''}`}>
       <div className="panel-head">
         <div>
-          <span className="panel-eyebrow">Total estimate</span>
-          <div className="panel-cost">{money(results.totalEstimate)}</div>
-          <span className="panel-sub">{formatPerSqFt(results)}</span>
+          <span className="panel-eyebrow">{valid ? 'Estimated cost' : 'Check your inputs'}</span>
+          <div className="panel-cost">{valid ? money(results.totalEstimate) : '—'}</div>
+          <span className="panel-sub">{valid ? formatPerSqFt(results) : 'Enter valid dimensions, pitch and material yields.'}</span>
         </div>
         <div className="panel-actions">
           <button
             type="button"
             className="copy-btn"
             onClick={onCopy}
+            disabled={!valid}
             aria-label="Copy material summary"
           >
             {copied ? <CheckIcon /> : <CopyIcon />}
@@ -76,6 +79,7 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
             type="button"
             className="copy-btn"
             onClick={onShare}
+            disabled={!valid}
             aria-label="Share or text estimate"
           >
             <ShareIcon />
@@ -84,6 +88,7 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
         </div>
       </div>
 
+      {valid && <>
       <div className="cost-lines">
         <div>
           <span>Material cost</span>
@@ -93,6 +98,7 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
           <span>Square-foot cost</span>
           <strong>{money(results.areaCost)}</strong>
         </div>
+        {results.markupCost > 0 && <div><span>Markup</span><strong>{money(results.markupCost)}</strong></div>}
       </div>
 
       <div className="stat-grid">
@@ -148,9 +154,13 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
       </div>
 
       <p className="panel-note">
-        Total estimate = foam material + square-foot cost. Excludes equipment and prep
+        Total estimate = foam material + square-foot cost + optional markup. Excludes equipment and prep
         materials.
       </p>
+      </>}
+      <a className="equipment-link" href="https://rfefoamsales.vercel.app/" target="_blank" rel="noopener noreferrer">
+        Explore RFE equipment
+      </a>
     </div>
   );
 };

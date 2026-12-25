@@ -5,6 +5,7 @@ import { ResultsPanel } from './ResultsPanel';
 interface ResultsSheetProps {
   open: boolean;
   results: BuildingResults;
+  valid: boolean;
   copied: boolean;
   onCopy: () => void;
   onShare: () => void;
@@ -14,6 +15,7 @@ interface ResultsSheetProps {
 export const ResultsSheet: React.FC<ResultsSheetProps> = ({
   open,
   results,
+  valid,
   copied,
   onCopy,
   onShare,
@@ -40,6 +42,7 @@ export const ResultsSheet: React.FC<ResultsSheetProps> = ({
         <div className="sheet-grab" aria-hidden="true" />
         <ResultsPanel
           results={results}
+          valid={valid}
           copied={copied}
           onCopy={onCopy}
           onShare={onShare}
