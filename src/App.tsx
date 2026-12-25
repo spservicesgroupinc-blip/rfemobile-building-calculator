@@ -32,6 +32,8 @@ const validEstimate = (data: BuildingInputs) =>
   (data.calculationMode === 'walls' || validPitch(data.roofPitch)) &&
   data.yields.openCell > 0 && data.yields.closedCell > 0;
 
+const SITE_URL = 'https://rfefoamsales.vercel.app/';
+
 const MODE_OPTIONS = [
   { value: 'full', label: 'Full building' },
   { value: 'walls', label: 'Walls only' },
@@ -254,14 +256,17 @@ function App() {
   return (
     <>
       <div className={`page${anySheetOpen ? ' sheet-open' : ''}`}>
+        <a className="site-link" href={SITE_URL}><span aria-hidden="true">←</span> Back to RFE website</a>
         <header className="topbar">
+          <a className="brand-link" href={SITE_URL}>
           <img
             className="brand-logo"
             src="/assets/rfe-logo.png"
             width={200}
             height={64}
-            alt="RFE Foam Equipment. Innovative Equipment Solutions."
+            alt="RFE Foam Equipment website"
           />
+          </a>
           <div className="topbar-title">
             <h1>Quick Quote Calculator</h1>
             <p>Spray foam material take-off</p>

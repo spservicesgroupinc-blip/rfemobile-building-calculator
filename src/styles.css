@@ -1503,3 +1503,7 @@ dialog.sheet::backdrop {
     transition-duration: 0.001ms !important;
   }
 }
+
+.site-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--ink); font-size: 15px; font-weight: 700; text-decoration: none; }
+.site-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.brand-link { display: block; }
